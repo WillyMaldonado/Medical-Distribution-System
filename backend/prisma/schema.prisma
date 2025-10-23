@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(VISITOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  visitor   Visitor?
+}
+
+model Visitor {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  phone     String?
+  territory String?
+
+  assignments StockAssignment[]
+  sales       Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  name           String
+  code           String   @unique
+  description    String?
+  price          Decimal  @db.Decimal(10, 2)
+  quantity       Int
+  expirationDate DateTime?
+  lotNumber      String?
+
+  assignments StockAssignment[]
+  sales       Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StockAssignment {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  visitorId   String
+  visitor     Visitor  @relation(fields: [visitorId], references: [id])
+  quantity    Int
+  assignedAt  DateTime @default(now())
+
+  @@index([productId])
+  @@index([visitorId])
+}
+
+model Sale {
+  id           String   @id @default(uuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+  visitorId    String
+  visitor      Visitor  @relation(fields: [visitorId], references: [id])
+  quantity     Int
+  customerName String?
+  saleDate     DateTime @default(now())
+
+  @@index([productId])
+  @@index([visitorId])
+  @@index([saleDate])
+}
+
+enum Role {
+  ADMIN
+  VISITOR
+}
